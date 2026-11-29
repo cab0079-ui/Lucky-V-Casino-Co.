@@ -1,9 +1,11 @@
 
-package casino.games.blackjack;
+package casino.ui;
 
 import casino.cards.Card;
 import casino.cards.Rank;
 import casino.cards.Suit;
+import casino.games.blackjack.Blackjack;
+import casino.games.blackjack.Hand;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -248,10 +250,10 @@ public class BlackjackPanel extends JPanel {
 
         JLabel label = new JLabel(
                 "<html><center>"
-                + rankText(card.getRank())
-                + "<br>"
-                + suitText(card.getSuit())
-                + "</center></html>"
+                        + rankText(card.getRank())
+                        + "<br>"
+                        + suitText(card.getSuit())
+                        + "</center></html>"
         );
 
         label.setOpaque(true);
@@ -327,20 +329,5 @@ public class BlackjackPanel extends JPanel {
         }
 
         return Color.BLACK;
-    }
-
-    // TEMPORARY GUI TEST LAUNCHER
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> {
-
-            JFrame frame = new JFrame("Blackjack");
-
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setContentPane(new BlackjackPanel(null));
-            frame.setSize(900, 600);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
-        });
     }
 }
