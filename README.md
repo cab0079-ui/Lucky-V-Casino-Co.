@@ -13,7 +13,7 @@ and Roulette.
 - Java JDK 25
 
 ## Status
-In progress: currently building out class skeleton and design (UML/CRC).
+In progress: currently connecting GUI to the game logic.
 
 ## How to Run
 TBD: will add once Main.java has a working entry point.
