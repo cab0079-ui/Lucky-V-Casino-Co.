@@ -3,35 +3,36 @@ package casino.ui;
 import casino.core.HumanPlayer;
 import casino.persistence.PlayerRepository;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
+
 import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * PLACEHOLDER game window. It only has to keep this shape so the profile
- * window can open it: {@code new GameWindow(HumanPlayer, PlayerRepository)}.
- * It currently offers poker only. Replace the body with the real game
- * selection and the other two games.
+ * The second window: holds the game menu and every game screen, showing one
+ * at a time. Each screen is a panel; this window decides which one is on top,
+ * saves the player when the window closes, and returns to the profile window
+ * on log out.
+ *
+ * <p>To add a game: build its panel with the constructor
+ * {@code (HumanPlayer, PlayerRepository, Runnable onExit)}, add a
+ * {@code showXxx()} method like {@link #showPoker()}, and pass that method to
+ * the matching slot in {@link #showMenu()} in place of {@code null}.</p>
  *
  * @author Kaleb
  */
 @SuppressWarnings("serial")
 public class GameWindow extends JFrame {
 
-    private static final Color FELT = new Color(0x0B, 0x5D, 0x2E);
+    private static final String MENU = "menu";
+    private static final String POKER = "poker";
+    private static final String BLACKJACK = "blackjack";
 
     private final HumanPlayer player;
     private final PlayerRepository repository;
@@ -67,31 +68,42 @@ public class GameWindow extends JFrame {
         setVisible(true);
     }
 
-    /** Shows the menu, rebuilt so it displays the current balance. */
+    /**
+     * Shows the game menu, rebuilt each time so it displays the current balance.
+     * A {@code null} in a game slot shows that game as "coming soon".
+     */
     private void showMenu() {
-        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 12));
-        menu.setBackground(FELT);
-        menu.setBorder(BorderFactory.createEmptyBorder(80, 200, 80, 200));
-
-        JLabel welcome = new JLabel("Welcome, " + player.getName(), SwingConstants.CENTER);
-        welcome.setForeground(Color.WHITE);
-        welcome.setFont(welcome.getFont().deriveFont(Font.BOLD, 24f));
-        JLabel balance = new JLabel("Balance: $" + player.getBalance(), SwingConstants.CENTER);
-        balance.setForeground(Color.WHITE);
-        JButton poker = new JButton("Five Card Draw");
-        poker.addActionListener(e -> showPoker());
-
-        menu.add(welcome);
-        menu.add(balance);
-        menu.add(poker);
-        showCard(menu, "menu");
+        showCard(new GameMenuPanel(
+                player,
+                this::showPoker,
+                this::showBlackjack,
+                null,              // Roulette: replace with this::showRoulette when its panel exists
+                this::logOut), MENU);
     }
 
+    /** Shows five card draw. Back returns to the menu. */
     private void showPoker() {
-        showCard(new PokerPanel(player, repository, this::showMenu), "poker");
+        showCard(new PokerPanel(player, repository, this::showMenu), POKER);
+    }
+    /** Shows blackjack. Back returns to the menu */
+    private void showBlackjack() {
+        showCard(new BlackjackPanel(this::showMenu), BLACKJACK);
     }
 
-    /** Puts a screen on top, removing the old one with the same name first. */
+    /** Saves the player, closes this window and returns to the profile window. */
+    private void logOut() {
+        repository.save(player);
+        dispose();
+        new CasinoWindow();
+    }
+
+    /**
+     * Puts a screen on top, removing the old one with the same name first so
+     * screens never stack up.
+     *
+     * @param panel the screen to show
+     * @param name the screen's name in the layout
+     */
     private void showCard(JComponent panel, String name) {
         JComponent old = cards.put(name, panel);
         if (old != null) {
