@@ -1,5 +1,13 @@
 //self-contained logic for roulette; wheel spin, number, etc.
 
+/**
+ * Generates a random number for roulette's game logic
+ *
+ * @author joseph
+ * OpenAI ChatGPT (GPT-6) based on the assignment outline and 
+ * requirements provided by the student
+ */
+
 package casino.games.roulette.wheel;
 
 import java.util.List;

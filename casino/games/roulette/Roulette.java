@@ -1,90 +1,188 @@
 //extends game
 
+
 /**
- * Runs one round of Roulette
+ * Runs Roulette logic
  *
  * @author joseph
+ * OpenAI ChatGPT (GPT-6) based on the assignment outline and 
+ * requirements provided by the student
  */
 package casino.games.roulette;
 
 import casino.core.HumanPlayer;
+import casino.core.Wager;
 import casino.games.roulette.Wheel;
-import java.util.Scanner;
 
 public class Roulette {
-    public void play(HumanPlayer player){
-    //call wheel and get roll of wheel with color, number and its odd/even/zeroness
-    public static void main(String[] args){
 
-        //need to get player's bid (wager amount and range of winning numbers
-            Scanner input = new Scanner(System.in);
+    private final Wheel wheel;
 
-            System.out.println("\nChoose your bet:");
-            System.out.println("1. Red");
-            System.out.println("2. Black");
-            System.out.println("3. Green (0 or 00)");
-            System.out.println("4. Even");
-            System.out.println("5. Odd");
-            System.out.println("6. Range of numbers (1-36)");
+    public Roulette() {
+        wheel = new Wheel();
+    }
 
-            System.out.print("Enter your choice (1-6): ");
-            String betType = input.next();
+    /**
+     * Plays one round of roulette.
+     *
+     * betType:
+     * 1 = Red
+     * 2 = Black
+     * 3 = Green (0 or 00)
+     * 4 = Even
+     * 5 = Odd
+     * 6 = Number range
+     */
+    public RoundResult playRound(
+            HumanPlayer player,
+            String betType,
+            int min,
+            int max,
+            int wagerAmount) {
 
-            int min = 1;
-            int max = 36;
+        if (player == null) {
+            throw new IllegalArgumentException("Player cannot be null.");
+        }
 
-            if (betType.equals("6")) {
-                System.out.print("Enter the lowest number (1-36): ");
-                min = input.nextInt();
+        if (betType == null || !betType.matches("[1-6]")) {
+            throw new IllegalArgumentException("Invalid bet selection.");
+        }
 
-                System.out.print("Enter the highest number (1-36): ");
-                max = input.nextInt();
-
-                if (min < 1 || max > 36 || min > max) {
-                    System.out.println("Invalid number range.");
-                    input.close();
-                    return;
-                }
+        if (betType.equals("6")) {
+            if (min < 1 || max > 36 || min > max) {
+                throw new IllegalArgumentException("Invalid number range.");
             }
-            if (!betType.matches("[1-6]")) {
-                System.out.println("Invalid bet selection.");
-                input.close();
-                return;
-            }
-        //get wager from players here
-            Wheel wheel = new Wheel();
-            Wheel.WheelResult result = wheel.spin();
+        }
 
-            String number = result.getNumber();
-            String color = result.getColor();
-            String oddEven = result.getOddEven();
+        Wager wager = player.getWager();
 
-            boolean won = switch (betType) {
-                case "1" -> color.equals("red");
-                case "2" -> color.equals("black");
-                case "3" -> color.equals("green");
-                case "4" -> oddEven.equals("even");
-                case "5" -> oddEven.equals("odd");
-                case "6" -> {
-                    int landedNumber = Integer.parseInt(number);
-                    yield landedNumber >= min && landedNumber <= max;
-                }
-                default -> false;
-            };
-        //temp output 
-            System.out.println("\n--- Roulette Results ---");
-            System.out.println("Number: " + number);
-            System.out.println("Color: " + color);
-            System.out.println("Odd/Even: " + oddEven);
-            //  wager
-            if (won) {
-                System.out.println("You won!");
+        if (!wager.placeBet(wagerAmount)) {
+            throw new IllegalArgumentException(
+                    "Invalid wager amount or insufficient credits.");
+        }
 
-            } else {
-                System.out.println("You lost!");
-            }
+        // Spin the wheel.
+        Wheel.WheelResult result = wheel.spin();
 
-            input.close();
+        String number = result.getNumber();
+        String color = result.getColor();
+        String oddEven = result.getOddEven();
+
+        boolean won = false;
+        double payoutMultiplier = 0;
+
+        // Determine whether the bet won.
+        switch (betType) {
+            case "1":
+                won = color.equals("red");
+                payoutMultiplier = 2.0;
+                break;
+
+            case "2":
+                won = color.equals("black");
+                payoutMultiplier = 2.0;
+                break;
+
+            case "3":
+                won = color.equals("green");
+                payoutMultiplier = 18.0;
+                break;
+
+            case "4":
+                won = oddEven.equals("even");
+                payoutMultiplier = 2.0;
+                break;
+
+            case "5":
+                won = oddEven.equals("odd");
+                payoutMultiplier = 2.0;
+                break;
+
+            case "6":
+                int landedNumber = Integer.parseInt(number);
+
+                won = landedNumber >= min && landedNumber <= max;
+
+                int numberCount = max - min + 1;
+                payoutMultiplier = 36.0 / numberCount;
+                break;
+        }
+
+        // Update the player's credits.
+        if (won) {
+            wager.win(payoutMultiplier);
+        } else {
+            wager.lose();
+        }
+
+        return new RoundResult(
+                number,
+                color,
+                oddEven,
+                won,
+                wagerAmount,
+                payoutMultiplier,
+                player.getBalance()
+        );
+    }
+
+    /**
+     * Stores the results of a roulette round.
+     */
+    public static class RoundResult {
+
+        private final String number;
+        private final String color;
+        private final String oddEven;
+        private final boolean won;
+        private final int wagerAmount;
+        private final double payoutMultiplier;
+        private final int balance;
+
+        public RoundResult(
+                String number,
+                String color,
+                String oddEven,
+                boolean won,
+                int wagerAmount,
+                double payoutMultiplier,
+                int balance) {
+
+            this.number = number;
+            this.color = color;
+            this.oddEven = oddEven;
+            this.won = won;
+            this.wagerAmount = wagerAmount;
+            this.payoutMultiplier = payoutMultiplier;
+            this.balance = balance;
+        }
+
+        public String getNumber() {
+            return number;
+        }
+
+        public String getColor() {
+            return color;
+        }
+
+        public String getOddEven() {
+            return oddEven;
+        }
+
+        public boolean isWon() {
+            return won;
+        }
+
+        public int getWagerAmount() {
+            return wagerAmount;
+        }
+
+        public double getPayoutMultiplier() {
+            return payoutMultiplier;
+        }
+
+        public int getBalance() {
+            return balance;
         }
     }
 }
