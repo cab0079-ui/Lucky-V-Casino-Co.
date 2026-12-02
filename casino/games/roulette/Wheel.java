@@ -8,7 +8,7 @@
  * requirements provided by the student
  */
 
-package casino.games.roulette.wheel;
+package casino.games.roulette;
 
 import java.util.List;
 

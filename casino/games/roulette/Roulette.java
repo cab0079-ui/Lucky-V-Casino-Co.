@@ -1,5 +1,3 @@
-//extends game
-
 
 /**
  * Runs Roulette logic
@@ -12,7 +10,7 @@ package casino.games.roulette;
 
 import casino.core.HumanPlayer;
 import casino.core.Wager;
-import casino.games.roulette.Wheel;
+
 
 public class Roulette {
 
