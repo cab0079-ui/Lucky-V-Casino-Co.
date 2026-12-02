@@ -85,9 +85,13 @@ public class GameWindow extends JFrame {
     private void showPoker() {
         showCard(new PokerPanel(player, repository, this::showMenu), POKER);
     }
+    
     /** Shows blackjack. Back returns to the menu */
     private void showBlackjack() {
-        showCard(new BlackjackPanel(this::showMenu), BLACKJACK);
+        showCard(new BlackjackPanel(player.getWager(), () -> {
+            repository.save(player);
+            showMenu();
+        }), BLACKJACK);
     }
 
     /** Saves the player, closes this window and returns to the profile window. */

@@ -1,6 +1,7 @@
 
 package casino.ui;
 
+import casino.core.Wager;
 import casino.cards.Card;
 import casino.cards.Rank;
 import casino.cards.Suit;
@@ -34,9 +35,9 @@ public class BlackjackPanel extends JPanel {
     private JPanel aiRow;
     private JPanel humanRow;
 
-    public BlackjackPanel(Runnable onExit) {
+    public BlackjackPanel(Wager wager, Runnable onExit) {
 
-        game = new Blackjack(1000);
+        game = new Blackjack(wager);
         this.onExit = onExit;
 
         setLayout(new BorderLayout(10, 10));

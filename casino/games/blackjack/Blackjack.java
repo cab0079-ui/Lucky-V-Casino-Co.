@@ -26,25 +26,32 @@ public class Blackjack {            //Basic card game logic for Blackjack
     private boolean humanStayed;    //tracks T||F if the user stayed
     private boolean aiStayed;       //tracks T||F if the ai stayed
     private boolean gameOver;       //determines T||F if the game has ended
-    
-    public Blackjack(){             //default starting value
-        this(1000);
+
+    // Constructors
+    public Blackjack() {
+    this(1000);
+    }
+
+    public Blackjack(int startingCredits) {
+        this(new Wager(startingCredits));
+    }
+
+    public Blackjack(Wager wager) {
+        if (wager == null) {
+            throw new IllegalArgumentException("Wager Cannot Be Null!");
+        }
+
+        deck = new Deck();
+        deck.shuffle();
+        humanplayer = new Hand();
+        aiplayer = new Hand();
+        player = new Hand();
+        humanWager = wager;
+        humanStayed = false;
+        aiStayed = false;
+        gameOver = false;
     }
     
-    public Blackjack(int startingCredits){             //constructor to create new game
-        deck = new Deck();          //creates a new deck of 52 cards
-        deck.shuffle();             //shuffles the deck at the start of the new game 
-        
-        humanplayer = new Hand();   //creates a new hand for the user
-        aiplayer = new Hand();      //creates a new hand for the aiplayer
-        player = new Hand();        //creates a new hand for the dealer
-        
-        humanWager = new Wager(startingCredits);       //creates a new bet for the user
-        
-        humanStayed = false;        //initalizes user status to not having stayed
-        aiStayed = false;           //initalizes ai status to not having stayed
-        gameOver = false;           //indicates the game has not ended
-    }
     public boolean placeBet(int amount){                        //allows the user to place bets
         if (humanWager.hasActiveBet()) {
             return false;

@@ -12,8 +12,7 @@ package casino.games.roulette;
 
 import casino.core.HumanPlayer;
 import casino.core.Wager;
-import casino.games.roulette.Wheel;
-import casino.games.roulette.Roulette;
+import casino.games.roulette.wheel.Wheel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
