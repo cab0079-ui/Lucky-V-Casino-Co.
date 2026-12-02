@@ -11,6 +11,7 @@ import casino.persistence.PlayerRepository;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
@@ -52,6 +53,8 @@ public class PokerPanel extends JPanel {
     private final JButton dealButton = new JButton("Deal");
     private final JButton drawButton = new JButton("Draw");
     private final JButton backButton = new JButton("Back to Menu");
+    private final JComboBox<Integer> anteChoice = new JComboBox<>(new Integer[] {10, 25, 50});
+    private int currentAnte = FiveCardDraw.ANTE;      // ante for the hand in progress
     private final JPanel[] opponentRows = {new JPanel(), new JPanel()};
     private final JPanel humanRow = new JPanel();
     private final List<JToggleButton> humanCards = new ArrayList<>();
@@ -98,6 +101,10 @@ public class PokerPanel extends JPanel {
 
         JPanel buttons = new JPanel(new FlowLayout());
         buttons.setOpaque(false);
+        JLabel anteLabel = new JLabel("Ante: $");
+        anteLabel.setForeground(Color.WHITE);
+        buttons.add(anteLabel);
+        buttons.add(anteChoice);
         buttons.add(dealButton);
         buttons.add(drawButton);
         buttons.add(backButton);
@@ -125,8 +132,9 @@ public class PokerPanel extends JPanel {
      * Deal and Back are disabled until the hand finishes.
      */
     private void deal() {
-        if (human.getBalance() < FiveCardDraw.ANTE) {
-            message.setText("Not enough credits to ante.");
+        currentAnte = (Integer) anteChoice.getSelectedItem();
+        if (human.getBalance() < currentAnte) {
+            message.setText("Not enough credits for a $" + currentAnte + " ante. Pick a lower one.");
             return;
         }
 
@@ -136,6 +144,7 @@ public class PokerPanel extends JPanel {
         players.add(new AIPlayer("AI 2", FiveCardDraw.AI_BALANCE));
 
         game = new FiveCardDraw(players);
+        game.setAnte(currentAnte);
         game.startRound();
         if (!game.getPlayers().contains(human)) {
             message.setText("Could not ante.");
@@ -154,6 +163,7 @@ public class PokerPanel extends JPanel {
         updateHeader();
 
         dealButton.setEnabled(false);
+        anteChoice.setEnabled(false);
         drawButton.setEnabled(true);
         backButton.setEnabled(false);
     }
@@ -197,6 +207,7 @@ public class PokerPanel extends JPanel {
         }
 
         dealButton.setEnabled(human.getBalance() >= FiveCardDraw.ANTE);
+        anteChoice.setEnabled(true);
         drawButton.setEnabled(false);
         backButton.setEnabled(true);
         if (human.getBalance() < FiveCardDraw.ANTE) {
@@ -237,7 +248,7 @@ public class PokerPanel extends JPanel {
             if (winner == human) {
                 return "You win $" + pot + "!";
             }
-            return winner.getName() + " wins $" + pot + ".  You lost $" + FiveCardDraw.ANTE + ".";
+            return winner.getName() + " wins $" + pot + ".  You lost $" + currentAnte + ".";
         }
 
         int share = pot / winners.size();
@@ -249,7 +260,7 @@ public class PokerPanel extends JPanel {
             names.add(winner.getName());
         }
         return "Tie between " + String.join(" and ", names)
-                + ".  You lost $" + FiveCardDraw.ANTE + ".";
+                + ".  You lost $" + currentAnte + ".";
     }
     /**
      * Reveals one player's cards and titles their seat with the hand's

@@ -33,6 +33,7 @@ public class GameWindow extends JFrame {
     private static final String MENU = "menu";
     private static final String POKER = "poker";
     private static final String BLACKJACK = "blackjack";
+    private static final String ROULETTE = "roulette";
 
     private final HumanPlayer player;
     private final PlayerRepository repository;
@@ -73,11 +74,12 @@ public class GameWindow extends JFrame {
      * A {@code null} in a game slot shows that game as "coming soon".
      */
     private void showMenu() {
+        repository.save(player);
         showCard(new GameMenuPanel(
                 player,
                 this::showPoker,
-                this::showBlackjack,
-                null,              // Roulette: replace with this::showRoulette when its panel exists
+                this::showBlackjack,   // Blackjack
+                this::showRoulette,    // was null
                 this::logOut), MENU);
     }
 
@@ -92,6 +94,10 @@ public class GameWindow extends JFrame {
             repository.save(player);
             showMenu();
         }), BLACKJACK);
+    }
+    /** Shows roulette, back returns to the menu*/
+    private void showRoulette() {
+        showCard(new RoulettePanel(player, this::showMenu), ROULETTE);
     }
 
     /** Saves the player, closes this window and returns to the profile window. */

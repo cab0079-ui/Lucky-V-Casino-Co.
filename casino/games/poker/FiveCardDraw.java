@@ -14,14 +14,8 @@ import java.util.Map;
 import java.util.Scanner;
 
 /**
- * Runs one round of five card draw: ante, deal, draw phase, then showdown.
- * Each player antes into a pot and the best hand wins it; an exact tie
- * splits the pot.
- *
- * <p>A round can be run in one call with {@link #play()}, or in steps with
- * {@link #startRound()}, {@link #discardAndDraw(Player, List)} or
- * {@link #handleDrawPhase(Player)}, and {@link #finishRound()}, which lets a
- * GUI pause for the human's choices.</p>
+ * Runs one round of five card draw: deal, draw phase, then showdown.
+ * The round uses a Wager ante and a pot.
  *
  * @author Kaleb
  */
@@ -33,9 +27,8 @@ public class FiveCardDraw {
     // Used to rank hands when deciding the winner
     private final HandEvaluator handEvaluator;
     private int pot;
-    /** Amount every player antes into the pot at the start of a round. */
     public static final int ANTE = 10;
-    /** Credits each AI opponent starts a hand with. */
+    private int ante = ANTE;   // amount each player antes this hand
     public static final int AI_BALANCE = 100;
     /**
      * Creates a game with a freshly shuffled deck and an empty hand for each player.
@@ -53,6 +46,29 @@ public class FiveCardDraw {
         }
     }
     /**
+     * Sets how much each player antes. Call before {@link #startRound()}.
+     * Capped at {@link #AI_BALANCE} so the AI players can always cover it.
+     *
+     * @param ante the amount each player antes (1 to AI_BALANCE)
+     * @throws IllegalArgumentException if the amount is outside that range
+     */
+    public void setAnte(int ante) {
+        if (ante < 1 || ante > AI_BALANCE) {
+            throw new IllegalArgumentException("Ante must be between 1 and " + AI_BALANCE);
+        }
+        this.ante = ante;
+    }
+
+    /**
+     * Returns the amount each player antes this hand.
+     *
+     * @return the ante
+     */
+    public int getAnte() {
+        return ante;
+    }
+
+    /**
      * Plays one full round and prints the winner.
      */
     public void play() {
@@ -67,10 +83,7 @@ public class FiveCardDraw {
             System.out.println("Tie, pot split between " + winners.size() + " players");
         }
     }
-    /**
-     * Deals five cards to every player still at the table. Only
-     * {@link #startRound()} should start a deal.
-     */
+    //Deals 5 cards to every player. Private since only play() should start a deal.
     private void dealInitialHands() {
         for (Player player : playerHands.keySet()) {
             List<Card> hand = playerHands.get(player);
@@ -79,41 +92,31 @@ public class FiveCardDraw {
             }
         }
     }
-    /**
-     * Takes the ante from each player through their wager and adds it to the
-     * pot. Anyone who cannot afford it is removed from the round.
-     */
     private void collectAntes() {
         Iterator<Player> it = playerHands.keySet().iterator();
         while (it.hasNext()) {
             Player player = it.next();
-            if (player.getWager().placeBet(ANTE)) {
-                pot += ANTE;
+            if (player.getWager().placeBet(ante)) {
+                pot += ante;
             } else {
                 it.remove();   // safe: removing through the iterator, not the map
             }
         }
     }
-    /**
-     * Clears every player's bet and pays the pot to the winners. A tied pot is
-     * divided evenly, and any leftover chips go to the earliest seat.
-     *
-     * @param winners the players who share the pot (empty if nobody anted)
-     */
     private void payOut(List<Player> winners) {
         if (winners.isEmpty()) {
-            return;   // nobody could afford the ante
+            return;
         }
         for (Player player : playerHands.keySet()) {
-            player.getWager().lose();   // stake already went into the pot; this clears the bet
+            player.getWager().lose();
         }
         int share = pot / winners.size();
-        int oddChips = pot % winners.size();   // leftover that doesn't divide evenly
+        int oddChips = pot % winners.size();
         for (Player winner : winners) {
             winner.getWager().awardPot(share);
         }
         if (oddChips > 0) {
-            winners.get(0).getWager().awardPot(oddChips);   // earliest seat gets the extra
+            winners.get(0).getWager().awardPot(oddChips);
         }
         pot = 0;
     }
@@ -121,30 +124,28 @@ public class FiveCardDraw {
      * Lets a player discard cards and draws the same number of replacements.
      *
      * @param player the player whose draw phase is being run
-     * @return how many cards the player replaced
      */
     public int handleDrawPhase(Player player) {
         return discardAndDraw(player, player.chooseDiscards(playerHands.get(player)));
     }
     /**
-     * Finds the player or players with the strongest hand. More than one
-     * player is returned only when their hands tie exactly.
+     * Finds the player with the strongest hand. Ties go to whoever was
+     * added to the table first.
      *
-     * @return the winners, in seat order
+     * @return the winning player
      */
     private List<Player> determineWinners() {
         List<Player> winners = new ArrayList<>();
         List<Card> bestHand = null;
-
         for (Player player : playerHands.keySet()) {
             List<Card> hand = playerHands.get(player);
             int result = (bestHand == null) ? 1 : handEvaluator.compareHands(hand, bestHand);
             if (result > 0) {
-                winners.clear();        // a new best hand knocks out earlier winners
+                winners.clear();
                 winners.add(player);
                 bestHand = hand;
             } else if (result == 0) {
-                winners.add(player);    // exact tie with the best so far
+                winners.add(player);
             }
         }
         return winners;
@@ -189,7 +190,7 @@ public class FiveCardDraw {
     /**
      * Collects the antes and deals five cards to each player who paid.
      */
-    public void startRound(){
+    public void startRound() {
         collectAntes();
         dealInitialHands();
     }
@@ -199,7 +200,6 @@ public class FiveCardDraw {
      *
      * @param player the player drawing
      * @param discards the cards to throw away (must be in the player's hand)
-     * @return how many cards were replaced
      */
     public int discardAndDraw(Player player, List<Card> discards) {
         List<Card> hand = playerHands.get(player);
@@ -210,38 +210,19 @@ public class FiveCardDraw {
         return discards.size();
     }
     /**
-     * Finds the winner or winners, pays out the pot and clears it.
+     * Finds the winner, pays out the pot and clears it.
      *
-     * @return everyone who tied for the best hand (one player unless hands tie exactly),
-     *         empty if nobody could ante
+     * @return the winning player, or null if nobody could ante
      */
     public List<Player> finishRound() {
         List<Player> winners = determineWinners();
         payOut(winners);
         return winners;
     }
-    /**
-     * Returns the players still in the round, in turn order. Anyone who could
-     * not afford the ante has been removed. The list is a copy, so changing it
-     * does not affect the game.
-     *
-     * @return the players at the table
-     */
     public List<Player> getPlayers() { return new ArrayList<>(playerHands.keySet()); }
-    /**
-     * Names the category of a player's current hand, such as a pair or a flush.
-     *
-     * @param player the player to look up
-     * @return the strength category of that player's hand
-     */
+
     public HandRank getHandRank(Player player) {
         return handEvaluator.handStrength(playerHands.get(player));
     }
-    /**
-     * Returns the chips currently in the pot. It is 0 before the antes are
-     * collected and after the round is paid out.
-     *
-     * @return the pot
-     */
     public int getPot() { return pot; }
 }
