@@ -97,7 +97,7 @@ public class GameWindow extends JFrame {
     }
     /** Shows roulette, back returns to the menu*/
     private void showRoulette() {
-        showCard(new RoulettePanel(player, this::showMenu), ROULETTE);
+        showCard(new RoulettePanel(player, repository, this::showMenu), ROULETTE);
     }
 
     /** Saves the player, closes this window and returns to the profile window. */
