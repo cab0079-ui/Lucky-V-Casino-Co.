@@ -69,8 +69,7 @@ Known limitations:
   from betting more than you have.
 - Poker uses a fixed ante chosen before each hand, not a full betting round.
 - Closing the window during a hand forfeits that hand's ante or bet.
-- *(Update this line when Chase's Blackjack changes are in: Blackjack
-  currently plays on its own credits and does not share the saved balance.)*
+- Blackjack connected to standard credit pool
 
 ## AI Assistance
 Parts of this project were written with help from AI tools. Acknowledgments
