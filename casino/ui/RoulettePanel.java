@@ -4,356 +4,215 @@
  *
  * @author joseph
  * OpenAI ChatGPT (GPT-6) based on the assignment outline and 
- * requirements provided by the student
+ * requirements provided by the student l ala la
  */
 
 package casino.ui;
 
 import casino.core.HumanPlayer;
 import casino.games.roulette.Roulette;
+import casino.persistence.PlayerRepository;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
+@SuppressWarnings("serial")
 public class RoulettePanel extends JPanel {
 
-    private static final Color FELT = new Color(0x0B, 0x5D, 0x2E);
-    private static final Color CARD_BACK = new Color(0x20, 0x45, 0x85);
-
-    private final HumanPlayer player;
     private final Roulette roulette;
+    private final HumanPlayer player;
     private final Runnable onExit;
 
-    private JLabel creditsLabel;
-    private JLabel resultLabel;
-    private JLabel messageLabel;
+    private final JLabel balanceLabel;
+    private final JLabel currentBetLabel;
+    private final JLabel resultLabel;
+    private final JLabel messageLabel;
 
-    private JComboBox<String> betChoice;
-    private JTextField wagerField;
-    private JTextField minField;
-    private JTextField maxField;
+    private final JTextField wagerField;
+    private final JComboBox<String> betChoice;
 
-    private JButton spinButton;
+    private final JSpinner minNumber;
+    private final JSpinner maxNumber;
 
-    public RoulettePanel(HumanPlayer player, Runnable onExit) {
+    public RoulettePanel(
+            HumanPlayer player,
+            PlayerRepository repository,
+            Runnable onExit) {
 
         this.player = player;
+        this.roulette = new Roulette(player);
         this.onExit = onExit;
-        this.roulette = new Roulette();
 
         setLayout(new BorderLayout(10, 10));
-        setBackground(FELT);
-        setBorder(new EmptyBorder(15, 15, 15, 15));
+        setBackground(new Color(0x0B, 0x5D, 0x2E));
 
-        createHeader();
-        createBettingArea();
-        createBottomArea();
-    }
+        // Top information section
+        JPanel header = new JPanel(new GridLayout(2, 1));
+        header.setOpaque(false);
 
-    private void createHeader() {
-
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(FELT);
-
-        creditsLabel = new JLabel(
-                "Credits: $" + player.getBalance()
-        );
-
-        creditsLabel.setForeground(Color.WHITE);
-        creditsLabel.setFont(new Font("Arial", Font.BOLD, 18));
-
-        JLabel title = new JLabel(
-                "ROULETTE",
-                SwingConstants.CENTER
-        );
-
+        JLabel title = new JLabel("Roulette", SwingConstants.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 30));
         title.setForeground(Color.WHITE);
-        title.setFont(new Font("Arial", Font.BOLD, 26));
 
-        header.add(creditsLabel, BorderLayout.WEST);
-        header.add(title, BorderLayout.CENTER);
+        JPanel playerInfo = new JPanel(new FlowLayout());
+        playerInfo.setOpaque(false);
+
+        balanceLabel = new JLabel();
+        currentBetLabel = new JLabel();
+
+        balanceLabel.setForeground(Color.WHITE);
+        currentBetLabel.setForeground(Color.WHITE);
+
+        playerInfo.add(balanceLabel);
+        playerInfo.add(currentBetLabel);
+
+        header.add(title);
+        header.add(playerInfo);
 
         add(header, BorderLayout.NORTH);
-    }
 
-    private void createBettingArea() {
+        // Betting section
+        JPanel bettingPanel = new JPanel(new GridLayout(0, 2, 10, 10));
+        bettingPanel.setBorder(BorderFactory.createEmptyBorder(30, 80, 30, 80));
+        bettingPanel.setOpaque(false);
 
-        JPanel mainPanel = new JPanel();
-        mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.setBackground(FELT);
-
-        // Betting selection panel.
-        JPanel bettingPanel = new JPanel(new GridBagLayout());
-        bettingPanel.setBackground(FELT);
-        bettingPanel.setBorder(
-                BorderFactory.createTitledBorder(
-                        BorderFactory.createLineBorder(Color.WHITE),
-                        "Place Your Bet",
-                        0,
-                        0,
-                        new Font("Arial", Font.BOLD, 16),
-                        Color.WHITE
-                )
-        );
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 10, 8, 10);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        // Bet type.
-        JLabel betLabel = new JLabel("Bet Type:");
+        JLabel betLabel = new JLabel("Select Bet:");
         betLabel.setForeground(Color.WHITE);
 
-        String[] betOptions = {
-                "Red",
-                "Black",
-                "Green (0 or 00)",
-                "Even",
-                "Odd",
-                "Number Range"
-        };
+        betChoice = new JComboBox<>(new String[]{
+            "1 - Red",
+            "2 - Black",
+            "3 - Green (0 or 00)",
+            "4 - Even",
+            "5 - Odd",
+            "6 - Number Range"
+        });
 
-        betChoice = new JComboBox<>(betOptions);
-        betChoice.setFont(new Font("Arial", Font.PLAIN, 14));
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        bettingPanel.add(betLabel, gbc);
-
-        gbc.gridx = 1;
-        bettingPanel.add(betChoice, gbc);
-
-        // Wager amount.
         JLabel wagerLabel = new JLabel("Wager Amount:");
         wagerLabel.setForeground(Color.WHITE);
 
-        wagerField = new JTextField(10);
-        wagerField.setFont(new Font("Arial", Font.PLAIN, 14));
+        wagerField = new JTextField();
 
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        bettingPanel.add(wagerLabel, gbc);
-
-        gbc.gridx = 1;
-        bettingPanel.add(wagerField, gbc);
-
-        // Number range fields.
-        JLabel minLabel = new JLabel("Lowest Number:");
+        JLabel minLabel = new JLabel("Minimum Number:");
         minLabel.setForeground(Color.WHITE);
 
-        minField = new JTextField("1", 5);
+        minNumber = new JSpinner(new SpinnerNumberModel(1, 1, 36, 1));
 
-        JLabel maxLabel = new JLabel("Highest Number:");
+        JLabel maxLabel = new JLabel("Maximum Number:");
         maxLabel.setForeground(Color.WHITE);
 
-        maxField = new JTextField("36", 5);
+        maxNumber = new JSpinner(new SpinnerNumberModel(36, 1, 36, 1));
 
-        JPanel rangePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        rangePanel.setBackground(FELT);
+        bettingPanel.add(betLabel);
+        bettingPanel.add(betChoice);
 
-        rangePanel.add(minLabel);
-        rangePanel.add(minField);
-        rangePanel.add(maxLabel);
-        rangePanel.add(maxField);
+        bettingPanel.add(wagerLabel);
+        bettingPanel.add(wagerField);
 
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        gbc.gridwidth = 2;
-        bettingPanel.add(rangePanel, gbc);
+        bettingPanel.add(minLabel);
+        bettingPanel.add(minNumber);
 
-        // Only enable range fields when Number Range is selected.
-        minField.setEnabled(false);
-        maxField.setEnabled(false);
+        bettingPanel.add(maxLabel);
+        bettingPanel.add(maxNumber);
 
-        betChoice.addActionListener(e -> {
-            boolean rangeSelected =
-                    betChoice.getSelectedIndex() == 5;
+        add(bettingPanel, BorderLayout.CENTER);
 
-            minField.setEnabled(rangeSelected);
-            maxField.setEnabled(rangeSelected);
+        // Result and message section
+        JPanel bottomPanel = new JPanel(new GridLayout(3, 1, 5, 5));
+        bottomPanel.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+        bottomPanel.setOpaque(false);
+
+        resultLabel = new JLabel("Place your bet and spin!", SwingConstants.CENTER);
+        resultLabel.setForeground(Color.WHITE);
+        resultLabel.setFont(new Font("Arial", Font.BOLD, 20));
+
+        messageLabel = new JLabel(" ", SwingConstants.CENTER);
+        messageLabel.setForeground(Color.WHITE);
+
+        JPanel buttons = new JPanel(new FlowLayout());
+        buttons.setOpaque(false);
+
+        JButton spinButton = new JButton("Spin");
+        JButton backButton = new JButton("Back");
+
+        spinButton.addActionListener(e -> spin());
+
+        backButton.addActionListener(e -> {
+            if (onExit != null) {
+                onExit.run();
+            }
         });
 
-        // Add betting panel.
-        mainPanel.add(bettingPanel);
+        buttons.add(spinButton);
+        buttons.add(backButton);
 
-        // Roulette information.
-        JPanel informationPanel = new JPanel();
-        informationPanel.setBackground(FELT);
-        informationPanel.setLayout(new BoxLayout(
-                informationPanel,
-                BoxLayout.Y_AXIS
-        ));
-
-        JLabel informationTitle = new JLabel("Available Bets");
-        informationTitle.setForeground(Color.WHITE);
-        informationTitle.setFont(new Font("Arial", Font.BOLD, 17));
-
-        JLabel information = new JLabel(
-                "<html>"
-                + "Red / Black: 1 to 1 payout<br>"
-                + "Even / Odd: 1 to 1 payout<br>"
-                + "Green (0 or 00): 17 to 1 payout<br>"
-                + "Number Range: Payout depends on range size"
-                + "</html>"
-        );
-
-        information.setForeground(Color.WHITE);
-        information.setFont(new Font("Arial", Font.PLAIN, 14));
-
-        informationPanel.add(informationTitle);
-        informationPanel.add(Box.createVerticalStrut(8));
-        informationPanel.add(information);
-
-        mainPanel.add(Box.createVerticalStrut(15));
-        mainPanel.add(informationPanel);
-
-        add(mainPanel, BorderLayout.CENTER);
-    }
-
-    private void createBottomArea() {
-
-        JPanel bottomPanel = new JPanel(new BorderLayout(10, 10));
-        bottomPanel.setBackground(FELT);
-
-        // Result display.
-        JPanel resultPanel = new JPanel();
-        resultPanel.setBackground(FELT);
-        resultPanel.setLayout(new BoxLayout(
-                resultPanel,
-                BoxLayout.Y_AXIS
-        ));
-
-        resultLabel = new JLabel("Result: Waiting for spin...");
-        resultLabel.setForeground(Color.WHITE);
-        resultLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        resultLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        messageLabel = new JLabel("Place a bet and spin the wheel.");
-        messageLabel.setForeground(Color.WHITE);
-        messageLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        resultPanel.add(resultLabel);
-        resultPanel.add(Box.createVerticalStrut(8));
-        resultPanel.add(messageLabel);
-
-        // Buttons.
-        JPanel buttonPanel = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 15, 5)
-        );
-
-        buttonPanel.setBackground(FELT);
-
-        spinButton = new JButton("Spin");
-        spinButton.setFont(new Font("Arial", Font.BOLD, 15));
-        spinButton.setBackground(CARD_BACK);
-        spinButton.setForeground(Color.WHITE);
-        spinButton.addActionListener(e -> spinWheel());
-
-        JButton backButton = new JButton("Back");
-        backButton.setFont(new Font("Arial", Font.BOLD, 15));
-        backButton.addActionListener(e -> exitGame());
-
-        buttonPanel.add(spinButton);
-        buttonPanel.add(backButton);
-
-        bottomPanel.add(resultPanel, BorderLayout.NORTH);
-        bottomPanel.add(buttonPanel, BorderLayout.SOUTH);
+        bottomPanel.add(resultLabel);
+        bottomPanel.add(messageLabel);
+        bottomPanel.add(buttons);
 
         add(bottomPanel, BorderLayout.SOUTH);
+
+        updateBalance();
     }
 
-    private void spinWheel() {
+    private void spin() {
 
         try {
+            int wagerAmount = Integer.parseInt(wagerField.getText().trim());
 
-            // Get wager amount.
-            int wagerAmount = Integer.parseInt(
-                    wagerField.getText().trim()
-            );
+            String selection = String.valueOf(betChoice.getSelectedIndex() + 1);
 
-            // Get bet selection.
-            String betType = String.valueOf(
-                    betChoice.getSelectedIndex() + 1
-            );
+            int min = (int) minNumber.getValue();
+            int max = (int) maxNumber.getValue();
 
-            // Get number range if selected.
-            int min = 1;
-            int max = 36;
-
-            if (betType.equals("6")) {
-
-                min = Integer.parseInt(minField.getText().trim());
-                max = Integer.parseInt(maxField.getText().trim());
-
-                if (min < 1 || max > 36 || min > max) {
-                    messageLabel.setText(
-                            "Enter a valid number range (1-36)."
-                    );
-                    return;
-                }
+            if (selection.equals("6") && min > max) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Minimum number cannot exceed maximum number."
+                );
+                return;
             }
 
-            // Play the round using Roulette.java.
             Roulette.RoundResult result = roulette.playRound(
-                    player,
-                    betType,
+                    selection,
                     min,
                     max,
                     wagerAmount
             );
 
-            // Display the result.
             resultLabel.setText(
-                    "Number: " + result.getNumber()
-                    + " | Color: " + result.getColor()
-                    + " | " + result.getOddEven()
+                    "Result: " + result.getNumber()
+                    + " - " + result.getColor()
             );
 
-            // Display win or loss.
             if (result.isWon()) {
-
                 messageLabel.setText(
-                        "You won! Payout: "
-                        + String.format(
-                                "$%.2f",
-                                wagerAmount * result.getPayoutMultiplier()
-                        )
+                        "You won! Payout multiplier: "
+                        + result.getPayoutMultiplier()
                 );
-
             } else {
-
                 messageLabel.setText("You lost this round.");
             }
 
-            // Update credits.
-            creditsLabel.setText(
-                    "Credits: $" + result.getBalance()
-            );
+            updateBalance();
 
         } catch (NumberFormatException ex) {
-
-            messageLabel.setText(
-                    "Please enter valid whole numbers."
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please enter a valid wager amount."
             );
-
-        } catch (IllegalArgumentException ex) {
-
-            messageLabel.setText(ex.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    ex.getMessage()
+            );
         }
     }
 
-    private void exitGame() {
-
-        if (onExit != null) {
-            onExit.run();
-        } else {
-            Window window = SwingUtilities.getWindowAncestor(this);
-
-            if (window != null) {
-                window.dispose();
-            }
-        }
+    private void updateBalance() {
+        balanceLabel.setText("Balance: $" + player.getBalance());
+        currentBetLabel.setText(
+                "Current Bet: $" + player.getWager().getCurrentBet()
+        );
     }
 }
